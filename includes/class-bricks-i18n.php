@@ -107,7 +107,7 @@ class Bricks_I18n {
 		$used_keys   = array();
 		$element_map = $context['by_id'];
 
-		foreach ( $elements as $element ) {
+		foreach ( self::elements_in_visual_order( $elements ) as $element ) {
 			$extracted = self::extract_element( $element, $element_map, $context, $source_lang, $languages );
 
 			foreach ( $extracted as $row ) {
@@ -356,6 +356,114 @@ class Bricks_I18n {
 		$elements = \Bricks\Database::get_data( $post_id, $area );
 
 		return is_array( $elements ) ? $elements : array();
+	}
+
+	/**
+	 * Walk elements in Bricks structure-panel order (depth-first).
+	 *
+	 * Bricks stores a flat list: all root elements first (visual order), then
+	 * descendant clusters. Those clusters often run last-section-first, so a
+	 * naive foreach puts Gradient CTA copy above Hero Banner.
+	 *
+	 * Component instances (`cid`) usually have an empty `children` list. Slotted
+	 * copy lives in `slotChildren` and as `parent` pointers, so those must be
+	 * walked too or they dump at the end of the CSV.
+	 *
+	 * Apply matches by element_id + field, not row order; this only affects
+	 * CSV readability.
+	 *
+	 * @param array $elements Flat Bricks tree.
+	 * @return array
+	 */
+	private static function elements_in_visual_order( array $elements ) {
+		$by_id     = array();
+		$by_parent = array();
+
+		foreach ( $elements as $element ) {
+			$id = (string) ( $element['id'] ?? '' );
+			if ( '' === $id ) {
+				continue;
+			}
+			$by_id[ $id ] = $element;
+			$parent       = isset( $element['parent'] ) ? (string) $element['parent'] : '0';
+			if ( ! isset( $by_parent[ $parent ] ) ) {
+				$by_parent[ $parent ] = array();
+			}
+			$by_parent[ $parent ][] = $id;
+		}
+
+		$visited = array();
+		$ordered = array();
+
+		$child_ids_of = static function ( array $element ) use ( $by_parent ) {
+			$id   = (string) ( $element['id'] ?? '' );
+			$ids  = array();
+			$seen = array();
+
+			$add = static function ( $child_id ) use ( &$ids, &$seen ) {
+				$child_id = (string) $child_id;
+				if ( '' === $child_id || isset( $seen[ $child_id ] ) ) {
+					return;
+				}
+				$seen[ $child_id ] = true;
+				$ids[]             = $child_id;
+			};
+
+			if ( ! empty( $element['children'] ) && is_array( $element['children'] ) ) {
+				foreach ( $element['children'] as $child_id ) {
+					$add( $child_id );
+				}
+			}
+
+			if ( ! empty( $element['slotChildren'] ) && is_array( $element['slotChildren'] ) ) {
+				foreach ( $element['slotChildren'] as $slot_kids ) {
+					if ( ! is_array( $slot_kids ) ) {
+						continue;
+					}
+					foreach ( $slot_kids as $child_id ) {
+						$add( $child_id );
+					}
+				}
+			}
+
+			foreach ( $by_parent[ $id ] ?? array() as $child_id ) {
+				$add( $child_id );
+			}
+
+			return $ids;
+		};
+
+		$walk = function ( $id ) use ( &$walk, &$by_id, &$visited, &$ordered, $child_ids_of ) {
+			$id = (string) $id;
+			if ( '' === $id || isset( $visited[ $id ] ) || ! isset( $by_id[ $id ] ) ) {
+				return;
+			}
+
+			$visited[ $id ] = true;
+			$element        = $by_id[ $id ];
+			$ordered[]      = $element;
+
+			foreach ( $child_ids_of( $element ) as $child_id ) {
+				$walk( $child_id );
+			}
+		};
+
+		foreach ( $elements as $element ) {
+			$parent = $element['parent'] ?? 0;
+			if ( 0 === $parent || '0' === $parent || '' === $parent || null === $parent ) {
+				$walk( $element['id'] ?? '' );
+			}
+		}
+
+		foreach ( $elements as $element ) {
+			$id = (string) ( $element['id'] ?? '' );
+			if ( '' !== $id && ! isset( $visited[ $id ] ) ) {
+				$ordered[]      = $element;
+				$visited[ $id ] = true;
+			}
+		}
+
+		return $ordered;
 	}
 
 	/**

@@ -31,6 +31,8 @@ Optional: `wp --user=<admin> mns bricks-i18n apply …` so Bricks sees a builder
 
 Columns: `row_name`, `row_key`, `type`, `element_id`, `field`, `element_name`, `path`, `notes`, then one column per language (`en`, `ja`, `de`, `nl` by default). `row_name` is a readable label from `row_key` (e.g. `solutions.learn-more.url` → `Solutions: Learn More: URL`). Each dotted segment is title-cased and cut at two words or 20 characters.
 
+Rows follow the Bricks structure panel (top to bottom), including copy slotted into Bricks components. Apply ignores row order and matches on `element_id` + `field`.
+
 CSV cannot hide columns. Hide join columns in Google Sheets after import if translators should not see them.
 
 | `type` | What it is | Apply behaviour |
