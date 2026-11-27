@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<ruleset name="CSV to Bricks Translation">
+	<description>WordPress Coding Standards (WPCS) — run `composer phpcs` / `composer phpcbf` from this directory</description>
+
+	<file>csv-to-bricks-translation.php</file>
+	<file>includes</file>
+	<file>uninstall.php</file>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+
+	<config name="minimum_supported_wp_version" value="6.0"/>
+	<config name="testVersion" value="8.0-"/>
+
+	<rule ref="WordPress">
+		<exclude name="Squiz.Commenting"/>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="csv-to-bricks-translation"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.ValidFunctionName">
+		<severity>0</severity>
+	</rule>
+
+	<rule ref="PEAR.NamingConventions.ValidClassName">
+		<severity>0</severity>
+	</rule>
+
+	<rule ref="PSR1.Files.SideEffects">
+		<severity>0</severity>
+	</rule>
+
+	<rule ref="Generic.Files.LineLength">
+		<properties>
+			<property name="lineLimit" value="500"/>
+			<property name="absoluteLineLimit" value="600"/>
+		</properties>
+	</rule>
+
+	<rule ref="Generic.Commenting.DocComment">
+		<severity>0</severity>
+	</rule>
+
+	<rule ref="WordPress.PHP.YodaConditions">
+		<severity>0</severity>
+	</rule>
+</ruleset>
